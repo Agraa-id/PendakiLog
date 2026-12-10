@@ -33,7 +33,20 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan PendakiLog menggunakan kamera untuk dokumentasi pendakian.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan PendakiLog mengakses lokasi saat digunakan untuk mencatat posisi pendaki."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

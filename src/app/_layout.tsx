@@ -59,6 +59,10 @@ function RootNavigator() {
       <Stack.Screen name="index" options={{ title: "PendakiLog - Autentikasi" }} />
       <Stack.Screen name="home" options={{ title: "PendakiLog - Beranda" }} />
       <Stack.Screen name="detail/[id]" options={{ title: "Detail Gunung" }} />
+      <Stack.Screen
+        name="device-access"
+        options={{ title: "Akses Perangkat" }}
+      />
     </Stack>
   );
 }
