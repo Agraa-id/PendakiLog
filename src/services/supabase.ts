@@ -39,12 +39,12 @@ export const SUPABASE_CONFIG_ERROR =
 export const supabase: SupabaseClient<Database> | null =
   supabaseUrl && supabaseAnonKey
     ? createClient<Database>(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        storage: authStorage,
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false,
-      },
+        auth: {
+          storage: authStorage,
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+        },
       })
     : null;
 

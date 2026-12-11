@@ -614,7 +614,7 @@ export default function HomeScreen() {
                 marginBottom: 8,
               }}
             >
-              {(["Buka", "Waspada", "Tutup"] as const).map((status) => (
+              {(["Buka", "Waspada", "Tutup",] as const).map((status) => (
                 <Pressable
                   key={status}
                   onPress={() => setNewStatus(status)}
