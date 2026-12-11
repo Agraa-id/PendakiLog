@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PendakiLog
 
 Expo React Native app for managing personal mountain logs with Supabase Auth and Postgres.
@@ -35,3 +36,6 @@ SecureStore is not supported there.
 Mountain records are stored in Supabase and support listing, pull-to-refresh,
 create, update, and delete. The detail screen also loads current weather from
 Open-Meteo.
+=======
+# PendakiLog
+>>>>>>> a6e18c5d10555ae4f4b838e75078127803561252
