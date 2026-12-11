@@ -3,6 +3,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Device from "expo-device";
 import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
+import { Accelerometer, Magnetometer } from "expo-sensors";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,6 +14,12 @@ import {
   View,
 } from "react-native";
 import { ThemeContext } from "./_layout";
+
+type SensorVector = {
+  x: number;
+  y: number;
+  z: number;
+};
 
 function formatFileSize(bytes: number | null): string {
   if (bytes === null) {
@@ -30,6 +37,34 @@ function getCompassDirection(degrees: number): string {
   return directions[Math.round(normalizedDegrees / 45) % directions.length];
 }
 
+function getCompassHeading(
+  gravity: SensorVector,
+  magneticField: SensorVector,
+): number | null {
+  const gravityMagnitude = Math.hypot(gravity.x, gravity.y, gravity.z);
+  if (gravityMagnitude < 0.1) {
+    return null;
+  }
+
+  const gx = gravity.x / gravityMagnitude;
+  const gy = gravity.y / gravityMagnitude;
+  const gz = gravity.z / gravityMagnitude;
+  const hx = magneticField.y * gz - magneticField.z * gy;
+  const hy = magneticField.z * gx - magneticField.x * gz;
+  const hz = magneticField.x * gy - magneticField.y * gx;
+  const horizontalMagnitude = Math.hypot(hx, hy, hz);
+  if (horizontalMagnitude < 1e-6) {
+    return null;
+  }
+
+  const normalizedHx = hx / horizontalMagnitude;
+  const normalizedHy = hy / horizontalMagnitude;
+  const normalizedHz = hz / horizontalMagnitude;
+  const my = gz * normalizedHx - gx * normalizedHz;
+  const degrees = (Math.atan2(normalizedHy, my) * 180) / Math.PI;
+  return (degrees + 360) % 360;
+}
+
 export default function DeviceAccessScreen() {
   const { darkMode } = useContext(ThemeContext);
   const [location, setLocation] =
@@ -39,20 +74,31 @@ export default function DeviceAccessScreen() {
     useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [cameraFacing, setCameraFacing] = useState<"back" | "front">("back");
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
-  const [heading, setHeading] =
-    useState<Location.LocationHeadingObject | null>(null);
+  const [heading, setHeading] = useState<number | null>(null);
   const [compassActive, setCompassActive] = useState(false);
   const [compassLoading, setCompassLoading] = useState(false);
   const [compassError, setCompassError] = useState<string | null>(null);
-  const compassSubscription =
-    useRef<Location.LocationSubscription | null>(null);
+  const compassScreenMounted = useRef(false);
+  const gravityReading = useRef<SensorVector | null>(null);
+  const magneticReading = useRef<SensorVector | null>(null);
+  const accelerometerSubscription = useRef<
+    ReturnType<typeof Accelerometer.addListener> | null
+  >(null);
+  const compassSubscription = useRef<
+    ReturnType<typeof Magnetometer.addListener> | null
+  >(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    compassScreenMounted.current = true;
+    const unsubscribe = () => {
+      compassScreenMounted.current = false;
+      accelerometerSubscription.current?.remove();
+      accelerometerSubscription.current = null;
       compassSubscription.current?.remove();
-    },
-    [],
-  );
+      compassSubscription.current = null;
+    };
+    return unsubscribe;
+  }, []);
 
   const theme = {
     background: darkMode ? "#0f172a" : "#f8fafc",
@@ -111,31 +157,71 @@ export default function DeviceAccessScreen() {
   };
 
   const startCompass = async () => {
-    if (compassSubscription.current) {
+    if (accelerometerSubscription.current || compassSubscription.current) {
       return;
     }
 
     try {
       setCompassLoading(true);
       setCompassError(null);
-      compassSubscription.current = await Location.watchHeadingAsync(
-        setHeading,
-        (reason) => {
-          setCompassError(reason);
-          setCompassActive(false);
-          compassSubscription.current?.remove();
-          compassSubscription.current = null;
+      const [accelerometerAvailable, magnetometerAvailable] =
+        await Promise.all([
+          Accelerometer.isAvailableAsync(),
+          Magnetometer.isAvailableAsync(),
+        ]);
+      if (!compassScreenMounted.current) {
+        return;
+      }
+      if (!accelerometerAvailable || !magnetometerAvailable) {
+        setCompassError(
+          "Sensor accelerometer atau magnetometer tidak tersedia pada perangkat ini.",
+        );
+        return;
+      }
+
+      gravityReading.current = null;
+      magneticReading.current = null;
+      const updateHeading = () => {
+        const gravity = gravityReading.current;
+        const magneticField = magneticReading.current;
+        if (!gravity || !magneticField) {
+          return;
+        }
+
+        const nextHeading = getCompassHeading(gravity, magneticField);
+        if (nextHeading !== null) {
+          setHeading(nextHeading);
+        }
+      };
+      accelerometerSubscription.current = Accelerometer.addListener(
+        (reading) => {
+          gravityReading.current = reading;
+          updateHeading();
         },
       );
+      compassSubscription.current = Magnetometer.addListener((reading) => {
+        magneticReading.current = reading;
+        updateHeading();
+      });
       setCompassActive(true);
     } catch (error) {
-      setCompassError(error instanceof Error ? error.message : String(error));
+      accelerometerSubscription.current?.remove();
+      accelerometerSubscription.current = null;
+      compassSubscription.current?.remove();
+      compassSubscription.current = null;
+      if (compassScreenMounted.current) {
+        setCompassError(error instanceof Error ? error.message : String(error));
+      }
     } finally {
-      setCompassLoading(false);
+      if (compassScreenMounted.current) {
+        setCompassLoading(false);
+      }
     }
   };
 
   const stopCompass = () => {
+    accelerometerSubscription.current?.remove();
+    accelerometerSubscription.current = null;
     compassSubscription.current?.remove();
     compassSubscription.current = null;
     setCompassActive(false);
@@ -221,10 +307,11 @@ export default function DeviceAccessScreen() {
           </Text>
         </View>
         <Text style={labelStyle}>
-          Arah hadap berdasarkan utara magnetik. Untuk hasil terbaik, gunakan
-          perangkat fisik dan kalibrasikan sensor jika diperlukan.
+          Arah dihitung dari magnetometer dan gravitasi. Untuk membandingkan
+          kompas, pegang HP mendatar dengan layar menghadap ke atas; arah
+          mengikuti sisi atas HP.
         </Text>
-        {heading ? (
+        {heading !== null ? (
           <View style={{ alignItems: "center", marginVertical: 16 }}>
             <View
               style={{
@@ -249,11 +336,11 @@ export default function DeviceAccessScreen() {
                 U
               </Text>
               <Ionicons
-                name="navigate"
+                name="arrow-up"
                 size={38}
                 color="#16a34a"
                 style={{
-                  transform: [{ rotate: `${-heading.magHeading}deg` }],
+                  transform: [{ rotate: `${heading}deg` }],
                 }}
               />
             </View>
@@ -265,13 +352,7 @@ export default function DeviceAccessScreen() {
                 marginTop: 10,
               }}
             >
-              {heading.magHeading.toFixed(0)}° {getCompassDirection(heading.magHeading)}
-            </Text>
-            <Text style={labelStyle}>
-              Kalibrasi:{" "}
-              {["Belum tersedia", "Rendah", "Sedang", "Tinggi"][
-                Math.max(0, Math.min(3, heading.accuracy))
-              ]}
+              {heading.toFixed(0)}° {getCompassDirection(heading)}
             </Text>
           </View>
         ) : null}

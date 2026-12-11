@@ -46,6 +46,12 @@
         {
           "locationWhenInUsePermission": "Izinkan PendakiLog mengakses lokasi saat digunakan untuk mencatat posisi pendaki."
         }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Izinkan PendakiLog mengakses sensor gerak untuk fitur kompas."
+        }
       ]
     ],
     "experiments": {
