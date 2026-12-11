@@ -436,6 +436,26 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/device-access")}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          backgroundColor: "#16a34a",
+          paddingVertical: 12,
+          borderRadius: 10,
+          marginBottom: 12,
+        }}
+      >
+        <Ionicons name="hardware-chip-outline" size={18} color="#ffffff" />
+        <Text style={{ color: "#ffffff", fontWeight: "600" }}>
+          Demo Akses Perangkat
+        </Text>
+      </Pressable>
+
       {/* Input Search */}
       <TextInput
         style={[
