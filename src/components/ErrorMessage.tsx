@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useContext } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ThemeContext } from "../app/_layout";
+import { ThemeContext } from "../contexts/ThemeContext";
 
 interface ErrorMessageProps {
   message: string;

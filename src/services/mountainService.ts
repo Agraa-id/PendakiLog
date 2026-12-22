@@ -9,38 +9,91 @@ import type {
 } from "../types/mountain";
 import { getSupabaseClient } from "./supabase";
 
-// ---------- CUSTOM ASYNC FUNCTION ----------
+export const DEMO_MOUNTAINS: MountainLog[] = [
+  {
+    id: "demo-arunika",
+    name: "Gunung Arunika",
+    location: "Lembah Arunika, Jawa Tengah",
+    elevation: 2840,
+    status: "Buka",
+    description:
+      "Jalur simulasi dengan hutan pinus, punggung bukit terbuka, dan panorama matahari terbit.",
+    price: 35000,
+    difficulty: "Menengah",
+    estimatedTime: "± 6 jam",
+  },
+  {
+    id: "demo-mahitala",
+    name: "Gunung Mahitala",
+    location: "Pegunungan Mahitala, Jawa Barat",
+    elevation: 3175,
+    status: "Waspada",
+    description:
+      "Contoh jalur menantang dengan beberapa pos istirahat dan area perkemahan di lereng.",
+    price: 45000,
+    difficulty: "Sulit",
+    estimatedTime: "2 hari",
+  },
+  {
+    id: "demo-puspa",
+    name: "Gunung Puspa Raya",
+    location: "Dataran Puspa, Jawa Timur",
+    elevation: 2460,
+    status: "Buka",
+    description:
+      "Rute simulasi yang ramah untuk pendaki pemula dengan pemandangan padang rumput.",
+    price: 25000,
+    difficulty: "Pemula",
+    estimatedTime: "± 4 jam",
+  },
+  {
+    id: "demo-langkasa",
+    name: "Gunung Langkasa",
+    location: "Kawasan Langkasa, Sumatra",
+    elevation: 2995,
+    status: "Tutup",
+    description:
+      "Contoh destinasi dengan jalur hutan lebat dan punggungan berkabut.",
+    price: 40000,
+    difficulty: "Menengah",
+    estimatedTime: "± 7 jam",
+  },
+  {
+    id: "demo-telaga-senja",
+    name: "Gunung Telaga Senja",
+    location: "Lereng Telaga, Bali",
+    elevation: 1985,
+    status: "Buka",
+    description:
+      "Jalur simulasi singkat menuju puncak dengan area pandang ke lembah.",
+    price: 30000,
+    difficulty: "Pemula",
+    estimatedTime: "± 3 jam",
+  },
+];
+
+// The user-facing catalog is static demo content, not operational trail data.
 
 export const getMountains = async (): Promise<ApiResponse<MountainLog[]>> => {
-  const { data, error } = await getSupabaseClient()
-    .from("mountain_logs")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) {
-    throw error;
-  }
   return {
     success: true,
-    data: data.map((item) => ({
-      id: item.id,
-      name: item.name,
-      location: item.location,
-      elevation: item.elevation,
-      status: item.status,
-      description: item.description,
-      price: Number(item.price),
-      difficulty: item.difficulty,
-      estimatedTime: item.estimated_time,
-      latitude: item.latitude ?? undefined,
-      longitude: item.longitude ?? undefined,
-    })),
-    message: "Data gunung berhasil diambil",
+    data: DEMO_MOUNTAINS,
+    message: "Menampilkan data simulasi untuk demo",
   };
 };
 
 export const getMountainById = async (
   id: string
 ): Promise<ApiResponse<MountainLog>> => {
+  const demoMountain = DEMO_MOUNTAINS.find((mountain) => mountain.id === id);
+  if (demoMountain) {
+    return {
+      success: true,
+      data: demoMountain,
+      message: "Menampilkan data simulasi untuk demo",
+    };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("mountain_logs")
     .select("*")

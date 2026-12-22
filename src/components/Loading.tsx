@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { ThemeContext } from "../app/_layout";
+import { ThemeContext } from "../contexts/ThemeContext";
 
 interface LoadingProps {
   message?: string;

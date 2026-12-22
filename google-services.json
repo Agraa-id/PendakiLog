@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1090101531622",
+    "project_id": "pendakilog",
+    "storage_bucket": "pendakilog.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090101531622:android:6ec178f1afba8c711e3c27",
+        "android_client_info": {
+          "package_name": "com.pendakilog.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6y09MzHMSQ8Src522_dfMNJJbw1VZc7U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

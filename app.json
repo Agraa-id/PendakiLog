@@ -1,36 +1,39 @@
 {
   "expo": {
     "name": "PendakiLog",
-    "slug": "PendakiLog",
+    "description": "Temukan jalur, cek kondisi, dan catat setiap petualangan pendakian.",
+    "slug": "pendakilog",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pendakilog",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.pendakilog.app",
+      "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "com.pendakilog.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#173C32",
+        "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#173C32",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
       "expo-secure-store",
@@ -44,7 +47,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Izinkan PendakiLog mengakses lokasi saat digunakan untuk mencatat posisi pendaki."
+          "locationWhenInUsePermission": "Izinkan PendakiLog mengakses lokasi saat digunakan untuk menyiapkan titik GPS yang Anda pilih untuk dibagikan."
         }
       ],
       [
@@ -52,7 +55,11 @@
         {
           "motionPermission": "Izinkan PendakiLog mengakses sensor gerak untuk fitur kompas."
         }
-      ]
+      ],
+      "expo-notifications",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

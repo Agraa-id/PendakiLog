@@ -1,12 +1,13 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import ErrorMessage from "../../components/ErrorMessage";
 import Loading from "../../components/Loading";
+import MountainScenery from "../../components/MountainScenery";
 import { getMountainById, getWeather } from "../../services/mountainService";
 import type { MountainLog, WeatherData } from "../../types/mountain";
-import { ThemeContext } from "../_layout";
+import { ThemeContext } from "../../contexts/ThemeContext";
 
 export default function DetailScreen() {
   const { darkMode } = useContext(ThemeContext);
@@ -21,11 +22,11 @@ export default function DetailScreen() {
   const [weatherError, setWeatherError] = useState<string | null>(null);
 
   const theme = {
-    bg: darkMode ? "#0f172a" : "#f8fafc",
+    bg: darkMode ? "#0f172a" : "#f4f7f1",
     cardBg: darkMode ? "#1e293b" : "#ffffff",
-    textPrimary: darkMode ? "#f8fafc" : "#0f172a",
-    textSecondary: darkMode ? "#94a3b8" : "#64748b",
-    border: darkMode ? "#334155" : "#cbd5e1",
+    textPrimary: darkMode ? "#f8fafc" : "#172b22",
+    textSecondary: darkMode ? "#94a3b8" : "#68796e",
+    border: darkMode ? "#334155" : "#e2eae0",
   };
 
   // Cuaca puncak dari API eksternal (Open-Meteo) pakai .then() / .catch()
@@ -82,40 +83,144 @@ export default function DetailScreen() {
   }
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.bg }]} contentContainerStyle={{ padding: 20 }}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.bg }]}
+      contentContainerStyle={{ padding: 18, paddingBottom: 32 }}
+      showsVerticalScrollIndicator={false}
+    >
       <Stack.Screen options={{ title: mountain.name, headerBackTitle: "Kembali" }} />
 
-      <View style={[styles.headerCard, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
-        <MaterialCommunityIcons name="image-filter-hdr" size={80} color="#16a34a" />
-        <Text style={[styles.title, { color: theme.textPrimary }]}>{mountain.name}</Text>
-        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{mountain.location}</Text>
+      <MountainScenery
+        style={{ borderRadius: 24, height: 224, justifyContent: "flex-end", overflow: "hidden" }}
+        imageStyle={{ borderRadius: 24 }}
+      >
+        <View style={{ padding: 20 }}>
+          <View
+            style={{
+              alignSelf: "flex-start",
+              backgroundColor: "rgba(12,35,29,0.78)",
+              borderRadius: 18,
+              marginBottom: 8,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+            }}
+          >
+            <Text
+              style={{
+                color: "#d6f186",
+                fontSize: 10,
+                fontWeight: "800",
+                letterSpacing: 0.6,
+              }}
+            >
+              DATA SIMULASI
+            </Text>
+          </View>
+          <View
+            style={{
+              alignSelf: "flex-start",
+              backgroundColor:
+                mountain.status === "Buka"
+                  ? "#dcfce7"
+                  : mountain.status === "Waspada"
+                    ? "#fef3c7"
+                    : "#fee2e2",
+              borderRadius: 20,
+              marginBottom: 10,
+              paddingHorizontal: 11,
+              paddingVertical: 6,
+            }}
+          >
+            <Text
+              style={{
+                color:
+                  mountain.status === "Buka"
+                    ? "#15803d"
+                    : mountain.status === "Waspada"
+                      ? "#b45309"
+                      : "#b91c1c",
+                fontSize: 11,
+                fontWeight: "800",
+              }}
+            >
+              Status contoh: {mountain.status}
+            </Text>
+          </View>
+          <Text style={{ color: "#ffffff", fontSize: 28, fontWeight: "800" }}>
+            {mountain.name}
+          </Text>
+          <View style={{ alignItems: "center", flexDirection: "row", gap: 6, marginTop: 5 }}>
+            <Ionicons name="location" size={15} color="#d6f186" />
+            <Text style={{ color: "#f0f5e9", fontSize: 13 }}>
+              {mountain.location}
+            </Text>
+          </View>
+        </View>
+      </MountainScenery>
+
+      <View
+        style={{
+          backgroundColor: darkMode ? "#362f1f" : "#fff7e6",
+          borderColor: darkMode ? "#66522a" : "#f1d59a",
+          borderRadius: 14,
+          borderWidth: 1,
+          marginTop: 16,
+          padding: 13,
+        }}
+      >
+        <Text
+          style={{
+            color: darkMode ? "#f4d99e" : "#79531a",
+            fontSize: 12,
+            lineHeight: 18,
+          }}
+        >
+          Nama destinasi, status jalur, harga, dan ringkasan di halaman ini
+          adalah data simulasi untuk demo. Bukan informasi resmi untuk perjalanan.
+        </Text>
       </View>
 
-      <View style={styles.infoSection}>
-        <View style={[styles.infoBox, { backgroundColor: theme.cardBg }]}>
-          <Ionicons name="speedometer-outline" size={24} color="#16a34a" />
+      <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: "800", marginBottom: 12, marginTop: 22 }}>
+        Ringkasan jalur
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+        <View style={[styles.infoBox, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
+          <Ionicons name="trail-sign-outline" size={22} color="#1c5d43" />
           <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Ketinggian</Text>
-          <Text style={[styles.infoValue, { color: theme.textPrimary }]}>{mountain.elevation} mdpl</Text>
+          <Text style={[styles.infoValue, { color: theme.textPrimary }]}>
+            {mountain.elevation.toLocaleString("id-ID")} mdpl
+          </Text>
         </View>
 
-        <View style={[styles.infoBox, { backgroundColor: theme.cardBg }]}>
-          <Ionicons name="time-outline" size={24} color="#16a34a" />
+        <View style={[styles.infoBox, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
+          <Ionicons name="time-outline" size={22} color="#1c5d43" />
           <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Estimasi</Text>
           <Text style={[styles.infoValue, { color: theme.textPrimary }]}>{mountain.estimatedTime}</Text>
         </View>
 
-        <View style={[styles.infoBox, { backgroundColor: theme.cardBg }]}>
-          <Ionicons name="fitness-outline" size={24} color="#16a34a" />
+        <View style={[styles.infoBox, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
+          <Ionicons name="fitness-outline" size={22} color="#1c5d43" />
           <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Kesulitan</Text>
           <Text style={[styles.infoValue, { color: theme.textPrimary }]}>{mountain.difficulty}</Text>
+        </View>
+
+        <View style={[styles.infoBox, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
+          <Ionicons name="ticket-outline" size={22} color="#1c5d43" />
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Tiket masuk</Text>
+          <Text style={[styles.infoValue, { color: theme.textPrimary }]}>
+            Rp {mountain.price.toLocaleString("id-ID")}
+          </Text>
         </View>
       </View>
 
       {mountain.latitude !== undefined && (
-        <View style={[styles.descCard, { backgroundColor: theme.cardBg }]}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            Cuaca Puncak (saat ini)
-          </Text>
+        <View style={[styles.descCard, { backgroundColor: theme.cardBg, borderColor: theme.border, borderWidth: 1 }]}>
+          <View style={{ alignItems: "center", flexDirection: "row", gap: 9, marginBottom: 12 }}>
+            <Ionicons name="partly-sunny-outline" size={22} color="#d59031" />
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary, marginBottom: 0 }]}>
+              Cuaca di jalur
+            </Text>
+          </View>
           {weatherLoading ? (
             <Loading message="Mengambil data cuaca..." />
           ) : weatherError ? (
@@ -124,25 +229,41 @@ export default function DetailScreen() {
               onRetry={() => loadWeather(mountain)}
             />
           ) : weather ? (
-            <View>
-              <Text style={[styles.descText, { color: theme.textPrimary }]}>
-                {weather.condition} · {weather.temperature}°C
-              </Text>
-              <Text style={[styles.descText, { color: theme.textSecondary }]}>
-                Angin: {weather.windSpeed} km/jam
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <View>
+                <Text style={{ color: theme.textPrimary, fontSize: 24, fontWeight: "800" }}>
+                  {weather.temperature}°C
+                </Text>
+                <Text style={[styles.descText, { color: theme.textSecondary }]}>
+                  {weather.condition}
+                </Text>
+              </View>
+              <View style={{ alignItems: "center", flexDirection: "row", gap: 6 }}>
+                <Ionicons name="speedometer-outline" size={16} color={theme.textSecondary} />
+                <Text style={{ color: theme.textSecondary, fontSize: 12 }}>
+                  {weather.windSpeed} km/jam
+                </Text>
+              </View>
+              <Text style={{ color: theme.textSecondary, fontSize: 11, alignSelf: "flex-end" }}>
+                Data cuaca langsung
               </Text>
             </View>
           ) : null}
         </View>
       )}
 
-      <View style={[styles.descCard, { backgroundColor: theme.cardBg }]}>
-        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Deskripsi Jalur</Text>
+      <View style={[styles.descCard, { backgroundColor: theme.cardBg, borderColor: theme.border, borderWidth: 1 }]}>
+        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Tentang jalur ini</Text>
         <Text style={[styles.descText, { color: theme.textSecondary }]}>{mountain.description}</Text>
       </View>
       
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backBtnText}>Kembali ke Beranda</Text>
+      <Pressable
+        style={styles.backBtn}
+        onPress={() => router.replace("/home")}
+        accessibilityRole="button"
+      >
+        <Ionicons name="arrow-back" size={18} color="#ffffff" />
+        <Text style={styles.backBtnText}>Kembali ke jelajah</Text>
       </Pressable>
     </ScrollView>
   );
@@ -152,27 +273,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centerContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
   errorText: { fontSize: 16, color: "#ef4444", marginBottom: 12 },
-  headerCard: { alignItems: "center", marginBottom: 16, padding: 20, borderRadius: 16, borderWidth: 1 },
-  title: { fontSize: 24, fontWeight: "bold", marginTop: 8 },
-  subtitle: { fontSize: 14 },
-  infoSection: { flexDirection: "row", justifyContent: "space-between", marginBottom: 16, gap: 8 },
-  infoBox: { flex: 1, padding: 12, borderRadius: 12, alignItems: "center" },
-  infoLabel: { fontSize: 10, marginTop: 4 },
-  infoValue: { fontSize: 11, fontWeight: "bold", textAlign: "center" },
-  descCard: { padding: 16, borderRadius: 12, marginBottom: 16 },
+  infoBox: { alignItems: "flex-start", borderRadius: 16, borderWidth: 1, flexGrow: 1, flexBasis: "47%", padding: 14 },
+  infoLabel: { fontSize: 11, marginTop: 8 },
+  infoValue: { fontSize: 14, fontWeight: "800", marginTop: 3, textAlign: "left" },
+  descCard: { padding: 16, borderRadius: 18, marginBottom: 14 },
   sectionTitle: { fontSize: 16, fontWeight: "bold", marginBottom: 8 },
   descText: { fontSize: 14, lineHeight: 22 },
-  checkoutBtn: {
-    backgroundColor: "#16a34a",
-    padding: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    marginBottom: 10,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  checkoutBtnText: { color: "#ffffff", fontWeight: "bold" },
-  backBtn: { backgroundColor: "#64748b", padding: 14, borderRadius: 12, alignItems: "center", marginBottom: 20 },
-  backBtnText: { color: "#ffffff", fontWeight: "bold" },
+  backBtn: { backgroundColor: "#1c5d43", padding: 15, borderRadius: 14, alignItems: "center", marginBottom: 20, flexDirection: "row", justifyContent: "center", gap: 8 },
+  backBtnText: { color: "#ffffff", fontWeight: "bold", fontSize: 14 },
 });

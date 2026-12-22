@@ -8,12 +8,13 @@ import { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   View,
 } from "react-native";
-import { ThemeContext } from "./_layout";
+import { ThemeContext } from "../contexts/ThemeContext";
 
 type SensorVector = {
   x: number;
@@ -67,8 +68,9 @@ function getCompassHeading(
 
 export default function DeviceAccessScreen() {
   const { darkMode } = useContext(ThemeContext);
-  const [location, setLocation] =
-    useState<Location.LocationObject | null>(null);
+  const [location, setLocation] = useState<Location.LocationObject | null>(
+    null,
+  );
   const [locationLoading, setLocationLoading] = useState(false);
   const [document, setDocument] =
     useState<DocumentPicker.DocumentPickerAsset | null>(null);
@@ -81,12 +83,12 @@ export default function DeviceAccessScreen() {
   const compassScreenMounted = useRef(false);
   const gravityReading = useRef<SensorVector | null>(null);
   const magneticReading = useRef<SensorVector | null>(null);
-  const accelerometerSubscription = useRef<
-    ReturnType<typeof Accelerometer.addListener> | null
-  >(null);
-  const compassSubscription = useRef<
-    ReturnType<typeof Magnetometer.addListener> | null
-  >(null);
+  const accelerometerSubscription = useRef<ReturnType<
+    typeof Accelerometer.addListener
+  > | null>(null);
+  const compassSubscription = useRef<ReturnType<
+    typeof Magnetometer.addListener
+  > | null>(null);
 
   useEffect(() => {
     compassScreenMounted.current = true;
@@ -157,6 +159,11 @@ export default function DeviceAccessScreen() {
   };
 
   const startCompass = async () => {
+    if (Platform.OS === "web") {
+      setCompassError("Kompas memerlukan sensor pada perangkat Android/iOS.");
+      return;
+    }
+
     if (accelerometerSubscription.current || compassSubscription.current) {
       return;
     }
@@ -164,11 +171,9 @@ export default function DeviceAccessScreen() {
     try {
       setCompassLoading(true);
       setCompassError(null);
-      const [accelerometerAvailable, magnetometerAvailable] =
-        await Promise.all([
-          Accelerometer.isAvailableAsync(),
-          Magnetometer.isAvailableAsync(),
-        ]);
+      const [accelerometerAvailable, magnetometerAvailable] = await Promise.all(
+        [Accelerometer.isAvailableAsync(), Magnetometer.isAvailableAsync()],
+      );
       if (!compassScreenMounted.current) {
         return;
       }
@@ -271,10 +276,11 @@ export default function DeviceAccessScreen() {
           marginBottom: 6,
         }}
       >
-        Demo Akses Perangkat
+        Akses Perangkat
       </Text>
       <Text style={{ color: theme.muted, marginBottom: 16 }}>
-        Catat koordinat, gunakan kompas, pilih berkas, dan lihat info perangkat.
+        Gunakan alat perangkat untuk membantu persiapan perjalananmu. Sensor
+        kompas hanya tersedia di aplikasi mobile.
       </Text>
 
       <View style={cardStyle}>
@@ -291,8 +297,7 @@ export default function DeviceAccessScreen() {
           Produsen: {Device.manufacturer ?? "Tidak diketahui"}
         </Text>
         <Text style={labelStyle}>
-          Sistem: {Device.osName ?? "Tidak diketahui"}{" "}
-          {Device.osVersion ?? ""}
+          Sistem: {Device.osName ?? "Tidak diketahui"} {Device.osVersion ?? ""}
         </Text>
         <Text style={labelStyle}>
           Perangkat fisik: {Device.isDevice ? "Ya" : "Tidak (simulator)"}
@@ -307,9 +312,9 @@ export default function DeviceAccessScreen() {
           </Text>
         </View>
         <Text style={labelStyle}>
-          Arah dihitung dari magnetometer dan gravitasi. Untuk membandingkan
-          kompas, pegang HP mendatar dengan layar menghadap ke atas; arah
-          mengikuti sisi atas HP.
+          {Platform.OS === "web"
+            ? "Buka PendakiLog di perangkat Android/iOS untuk menggunakan sensor kompas."
+            : "Arah dihitung dari magnetometer dan gravitasi. Pegang HP mendatar dengan layar menghadap ke atas."}
         </Text>
         {heading !== null ? (
           <View style={{ alignItems: "center", marginVertical: 16 }}>
@@ -363,7 +368,7 @@ export default function DeviceAccessScreen() {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          disabled={compassLoading}
+          disabled={compassLoading || Platform.OS === "web"}
           onPress={() => {
             if (compassActive) {
               stopCompass();
@@ -375,7 +380,7 @@ export default function DeviceAccessScreen() {
             actionStyle,
             {
               marginTop: 12,
-              opacity: compassLoading ? 0.7 : 1,
+              opacity: compassLoading || Platform.OS === "web" ? 0.55 : 1,
               backgroundColor: compassActive ? "#64748b" : "#16a34a",
             },
           ]}
@@ -418,7 +423,8 @@ export default function DeviceAccessScreen() {
               Longitude: {location.coords.longitude.toFixed(6)}
             </Text>
             <Text style={{ color: theme.text }}>
-              Akurasi: {location.coords.accuracy?.toFixed(1) ?? "Tidak diketahui"} m
+              Akurasi:{" "}
+              {location.coords.accuracy?.toFixed(1) ?? "Tidak diketahui"} m
             </Text>
           </View>
         ) : null}
@@ -426,7 +432,10 @@ export default function DeviceAccessScreen() {
           accessibilityRole="button"
           disabled={locationLoading}
           onPress={() => void requestLocation()}
-          style={[actionStyle, { marginTop: 12, opacity: locationLoading ? 0.7 : 1 }]}
+          style={[
+            actionStyle,
+            { marginTop: 12, opacity: locationLoading ? 0.7 : 1 },
+          ]}
         >
           {locationLoading ? (
             <ActivityIndicator color="#ffffff" />
@@ -504,7 +513,11 @@ export default function DeviceAccessScreen() {
               }
               style={[actionStyle, { marginTop: 12 }]}
             >
-              <Ionicons name="camera-reverse-outline" size={18} color="#ffffff" />
+              <Ionicons
+                name="camera-reverse-outline"
+                size={18}
+                color="#ffffff"
+              />
               <Text style={actionTextStyle}>
                 Ganti ke Kamera {cameraFacing === "back" ? "Depan" : "Belakang"}
               </Text>
