@@ -8,6 +8,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -67,6 +68,10 @@ function getCompassHeading(
 }
 
 export default function DeviceAccessScreen() {
+  const cameraRef = useRef<CameraView>(null);
+
+const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+const [takingPhoto, setTakingPhoto] = useState(false);
   const { darkMode } = useContext(ThemeContext);
   const [location, setLocation] = useState<Location.LocationObject | null>(
     null,
@@ -231,7 +236,28 @@ export default function DeviceAccessScreen() {
     compassSubscription.current = null;
     setCompassActive(false);
   };
+const takePicture = async () => {
+  if (!cameraRef.current || takingPhoto) return;
 
+  try {
+    setTakingPhoto(true);
+
+    const photo = await cameraRef.current.takePictureAsync({
+      quality: 0.8,
+    });
+
+    if (photo?.uri) {
+      setCapturedPhoto(photo.uri);
+    }
+  } catch (error) {
+    Alert.alert(
+      "Gagal mengambil foto",
+      error instanceof Error ? error.message : String(error),
+    );
+  } finally {
+    setTakingPhoto(false);
+  }
+};
   const cardStyle = {
     backgroundColor: theme.card,
     borderColor: theme.border,
@@ -304,245 +330,113 @@ export default function DeviceAccessScreen() {
         </Text>
       </View>
 
-      <View style={cardStyle}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="compass-outline" size={20} color="#16a34a" />
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>
-            Kompas
-          </Text>
-        </View>
-        <Text style={labelStyle}>
-          {Platform.OS === "web"
-            ? "Buka PendakiLog di perangkat Android/iOS untuk menggunakan sensor kompas."
-            : "Arah dihitung dari magnetometer dan gravitasi. Pegang HP mendatar dengan layar menghadap ke atas."}
-        </Text>
-        {heading !== null ? (
-          <View style={{ alignItems: "center", marginVertical: 16 }}>
-            <View
-              style={{
-                alignItems: "center",
-                borderColor: theme.border,
-                borderRadius: 64,
-                borderWidth: 2,
-                height: 128,
-                justifyContent: "center",
-                width: 128,
-              }}
-            >
-              <Text
-                style={{
-                  color: "#ef4444",
-                  fontSize: 12,
-                  fontWeight: "700",
-                  position: "absolute",
-                  top: 8,
-                }}
-              >
-                U
-              </Text>
-              <Ionicons
-                name="arrow-up"
-                size={38}
-                color="#16a34a"
-                style={{
-                  transform: [{ rotate: `${heading}deg` }],
-                }}
-              />
-            </View>
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 24,
-                fontWeight: "700",
-                marginTop: 10,
-              }}
-            >
-              {heading.toFixed(0)}° {getCompassDirection(heading)}
-            </Text>
-          </View>
-        ) : null}
-        {compassError ? (
-          <Text style={{ color: "#dc2626", fontSize: 13, marginTop: 10 }}>
-            Kompas tidak tersedia: {compassError}
-          </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          disabled={compassLoading || Platform.OS === "web"}
-          onPress={() => {
-            if (compassActive) {
-              stopCompass();
-            } else {
-              void startCompass();
-            }
+      
+<View style={cardStyle}>
+  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <Ionicons name="camera-outline" size={20} color="#16a34a" />
+    <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>
+      Kamera
+    </Text>
+  </View>
+
+  {!cameraPermission ? (
+    <ActivityIndicator
+      style={{ marginVertical: 24 }}
+      color="#16a34a"
+    />
+  ) : cameraPermission.granted ? (
+    capturedPhoto ? (
+      <>
+        <Image
+          source={{ uri: capturedPhoto }}
+          style={{
+            height: 280,
+            marginTop: 12,
+            borderRadius: 10,
           }}
-          style={[
-            actionStyle,
-            {
-              marginTop: 12,
-              opacity: compassLoading || Platform.OS === "web" ? 0.55 : 1,
-              backgroundColor: compassActive ? "#64748b" : "#16a34a",
-            },
-          ]}
-        >
-          {compassLoading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Ionicons
-              name={compassActive ? "pause-outline" : "compass-outline"}
-              size={18}
-              color="#ffffff"
-            />
-          )}
-          <Text style={actionTextStyle}>
-            {compassLoading
-              ? "Mengaktifkan kompas..."
-              : compassActive
-                ? "Matikan Kompas"
-                : "Aktifkan Kompas"}
-          </Text>
-        </Pressable>
-      </View>
+          resizeMode="cover"
+        />
 
-      <View style={cardStyle}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="navigate-outline" size={20} color="#16a34a" />
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>
-            Lokasi GPS
-          </Text>
-        </View>
-        <Text style={labelStyle}>
-          Minta izin lokasi saat digunakan untuk mencatat posisi saat ini.
-        </Text>
-        {location ? (
-          <View style={{ marginVertical: 10 }}>
-            <Text style={{ color: theme.text }}>
-              Latitude: {location.coords.latitude.toFixed(6)}
-            </Text>
-            <Text style={{ color: theme.text }}>
-              Longitude: {location.coords.longitude.toFixed(6)}
-            </Text>
-            <Text style={{ color: theme.text }}>
-              Akurasi:{" "}
-              {location.coords.accuracy?.toFixed(1) ?? "Tidak diketahui"} m
-            </Text>
-          </View>
-        ) : null}
         <Pressable
-          accessibilityRole="button"
-          disabled={locationLoading}
-          onPress={() => void requestLocation()}
-          style={[
-            actionStyle,
-            { marginTop: 12, opacity: locationLoading ? 0.7 : 1 },
-          ]}
-        >
-          {locationLoading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Ionicons name="locate-outline" size={18} color="#ffffff" />
-          )}
-          <Text style={actionTextStyle}>
-            {locationLoading ? "Mengambil lokasi..." : "Ambil Lokasi Saat Ini"}
-          </Text>
-        </Pressable>
-      </View>
-
-      <View style={cardStyle}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="document-attach-outline" size={20} color="#16a34a" />
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>
-            Pemilih Dokumen
-          </Text>
-        </View>
-        <Text style={labelStyle}>
-          Pilih berkas pendakian dari penyimpanan perangkat.
-        </Text>
-        {document ? (
-          <View style={{ marginVertical: 10 }}>
-            <Text style={{ color: theme.text, fontWeight: "600" }}>
-              {document.name}
-            </Text>
-            <Text style={labelStyle}>
-              Ukuran: {formatFileSize(document.size ?? null)}
-            </Text>
-            <Text style={labelStyle}>
-              Tipe: {document.mimeType ?? "Tidak diketahui"}
-            </Text>
-            <Text style={[labelStyle, { flexWrap: "wrap" }]}>
-              URI: {document.uri}
-            </Text>
-          </View>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void pickDocument()}
+          onPress={() => setCapturedPhoto(null)}
           style={[actionStyle, { marginTop: 12 }]}
         >
-          <Ionicons name="folder-open-outline" size={18} color="#ffffff" />
-          <Text style={actionTextStyle}>Pilih Dokumen</Text>
+          <Ionicons name="refresh-outline" size={18} color="#fff" />
+          <Text style={actionTextStyle}>Foto Ulang</Text>
         </Pressable>
-      </View>
+      </>
+    ) : (
+      <>
+        <CameraView
+          ref={cameraRef}
+          facing={cameraFacing}
+          style={{
+            height: 280,
+            marginTop: 12,
+            overflow: "hidden",
+            borderRadius: 10,
+          }}
+        />
 
-      <View style={cardStyle}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="camera-outline" size={20} color="#16a34a" />
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>
-            Kamera
+        <Pressable
+          disabled={takingPhoto}
+          onPress={() => void takePicture()}
+          style={[
+            actionStyle,
+            { marginTop: 12, backgroundColor: "#2563eb" },
+          ]}
+        >
+          {takingPhoto ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Ionicons name="camera" size={20} color="#fff" />
+          )}
+
+          <Text style={actionTextStyle}>
+            {takingPhoto ? "Mengambil Foto..." : "Jepret Foto"}
           </Text>
-        </View>
-        {!cameraPermission ? (
-          <ActivityIndicator style={{ marginVertical: 24 }} color="#16a34a" />
-        ) : cameraPermission.granted ? (
-          <>
-            <CameraView
-              facing={cameraFacing}
-              style={{
-                height: 280,
-                marginTop: 12,
-                overflow: "hidden",
-                borderRadius: 10,
-              }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                setCameraFacing((facing) =>
-                  facing === "back" ? "front" : "back",
-                )
-              }
-              style={[actionStyle, { marginTop: 12 }]}
-            >
-              <Ionicons
-                name="camera-reverse-outline"
-                size={18}
-                color="#ffffff"
-              />
-              <Text style={actionTextStyle}>
-                Ganti ke Kamera {cameraFacing === "back" ? "Depan" : "Belakang"}
-              </Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
-            <Text style={labelStyle}>
-              {cameraPermission.canAskAgain
-                ? "Izinkan akses kamera untuk menampilkan pratinjau."
-                : "Izin kamera ditolak. Aktifkan kembali melalui pengaturan perangkat."}
-            </Text>
-            {cameraPermission.canAskAgain ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void requestCameraPermission()}
-                style={[actionStyle, { marginTop: 12 }]}
-              >
-                <Ionicons name="lock-open-outline" size={18} color="#ffffff" />
-                <Text style={actionTextStyle}>Minta Izin Kamera</Text>
-              </Pressable>
-            ) : null}
-          </>
-        )}
-      </View>
+        </Pressable>
+
+        <Pressable
+          onPress={() =>
+            setCameraFacing((facing) =>
+              facing === "back" ? "front" : "back"
+            )
+          }
+          style={[actionStyle, { marginTop: 12 }]}
+        >
+          <Ionicons
+            name="camera-reverse-outline"
+            size={18}
+            color="#fff"
+          />
+          <Text style={actionTextStyle}>
+            Ganti ke Kamera {cameraFacing === "back" ? "Depan" : "Belakang"}
+          </Text>
+        </Pressable>
+      </>
+    )
+  ) : (
+    <>
+      <Text style={labelStyle}>
+        {cameraPermission.canAskAgain
+          ? "Izinkan akses kamera untuk menampilkan pratinjau."
+          : "Izin kamera ditolak. Aktifkan kembali melalui pengaturan perangkat."}
+      </Text>
+
+      {cameraPermission.canAskAgain ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void requestCameraPermission()}
+          style={[actionStyle, { marginTop: 12 }]}
+        >
+          <Ionicons name="lock-open-outline" size={18} color="#ffffff" />
+          <Text style={actionTextStyle}>Minta Izin Kamera</Text>
+        </Pressable>
+      ) : null}
+    </>
+  )}
+</View>
     </ScrollView>
   );
 }
